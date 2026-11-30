@@ -22,6 +22,8 @@ import org.semver4j.Semver;
  * @see RangeListFactory For creating range lists from string expressions
  */
 public class Range {
+    private static final Semver ZERO_WITH_PRE_RELEASE = new Semver("0.0.0-0");
+
     private final Semver rangeVersion;
     private final RangeOperator rangeOperator;
 
@@ -67,12 +69,13 @@ public class Range {
     /**
      * Checks whether this range is satisfied by any version.
      *
-     * <p>A range is satisfied by any version if it's {@code >=0.0.0}.
+     * <p>A range is satisfied by any version if it's {@code >=0.0.0} or {@code >=0.0.0-0}.
      *
      * @return {@code true} if this range is satisfied by any version, {@code false} otherwise
      */
     public boolean isSatisfiedByAny() {
-        return rangeVersion.isEqualTo(Semver.ZERO) && rangeOperator == RangeOperator.GTE;
+        return (rangeVersion.isEqualTo(Semver.ZERO) || rangeVersion.isEqualTo(ZERO_WITH_PRE_RELEASE))
+                && rangeOperator == RangeOperator.GTE;
     }
 
     /**
