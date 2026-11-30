@@ -23,6 +23,15 @@ class RangeListFactoryTest {
         assertThat(rangeList.get()).isEqualTo(singletonList(singletonList(new Range(ZERO, GTE))));
     }
 
+    @Test
+    void shouldCreateRangesListIncludingPreReleasesThatSatisfiesAny() {
+        // given
+        RangeList rangeList = RangeListFactory.create("*", true);
+
+        // when/then
+        assertThat(rangeList.isSatisfiedByAny()).isTrue();
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"=1.2", "1.2"})
     void shouldBuildRangeListFromExactVersion(String range) {
