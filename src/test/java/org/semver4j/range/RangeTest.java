@@ -24,6 +24,19 @@ class RangeTest {
     }
 
     @Test
+    void shouldCheckSatisfiedByAnyWithPreRelease() {
+        // given
+        Range allVersions = new Range("0.0.0-0", GTE);
+        Range aboveLowestPreRelease = new Range("0.0.0-1", GTE);
+        Range lowerThanLowestPreRelease = new Range("0.0.0-0", LT);
+
+        // when/then
+        assertThat(allVersions.isSatisfiedByAny()).isTrue();
+        assertThat(aboveLowestPreRelease.isSatisfiedByAny()).isFalse();
+        assertThat(lowerThanLowestPreRelease.isSatisfiedByAny()).isFalse();
+    }
+
+    @Test
     void shouldCheckSatisfiedByForEqual() {
         // given
         Range range = new Range("1.2.3", EQ);
