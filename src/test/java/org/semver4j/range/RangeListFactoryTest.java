@@ -111,6 +111,49 @@ class RangeListFactoryTest {
         assertThat(satisfiedBy).isEqualTo(expected);
     }
 
+    @ParameterizedTest
+    @CsvSource({
+        "1+build, >=1.0.0 and <2.0.0",
+        "1.2+build.123, >=1.2.0 and <1.3.0",
+        "1.x+meta-data, >=1.0.0 and <2.0.0",
+        "*+build, >=0.0.0",
+        "^1.x+build, >=1.0.0 and <2.0.0",
+        "~1.2+build, >=1.2.0 and <1.3.0",
+        ">=1.2+build <2.0.0, >=1.2.0 and <2.0.0",
+        "1.2.3+build - 2+build, >=1.2.3 and <3.0.0",
+        "1+build || 3.x+build, (>=1.0.0 and <2.0.0) or (>=3.0.0 and <4.0.0)",
+    })
+    void shouldIgnoreBuildMetadataInRange(String range, String expected) {
+        // given
+        RangeList rangeList = RangeListFactory.create(range);
+
+        // when
+        String actual = rangeList.toString();
+
+        // then
+        assertThat(actual).isEqualTo(expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "1+build, 1.2.3, true",
+        "^1.x+build, 1.5.0, true",
+        "~1.2+build, 1.2.5, true",
+        ">=1.2+build <2.0.0, 0.1.0, false",
+        "1.2.3+build - 2+build, 2.5.0, true",
+        "1.2.3+build, 1.2.3, true",
+    })
+    void shouldSatisfyRangeWithBuildMetadata(String range, String version, boolean expected) {
+        // given
+        RangeList rangeList = RangeListFactory.create(range);
+
+        // when
+        boolean satisfiedBy = rangeList.isSatisfiedBy(new Semver(version));
+
+        // then
+        assertThat(satisfiedBy).isEqualTo(expected);
+    }
+
     @Test
     void shouldAllowToConfigureProcessors() {
         // given
