@@ -41,9 +41,11 @@ import org.semver4j.SemverException;
  */
 @NullMarked
 public class RangeExpression {
-    private final RangeList rangeList = new RangeList(false);
+    /** Sets of ranges joined with OR. The ranges in one set are joined with AND. */
+    private final List<List<Range>> rangesList = new ArrayList<>();
 
-    private final List<Range> andOperationRanges = new ArrayList<>();
+    /** Index of the first set added by the last {@code or}. The {@code and} method changes the sets from here. */
+    private int lastOrIndex;
 
     /**
      * Creates a range expression that matches versions equal to the specified version.
@@ -155,7 +157,7 @@ public class RangeExpression {
      * @param range the initial range constraint for this expression
      */
     private RangeExpression(Range range) {
-        andOperationRanges.add(range);
+        rangesList.add(List.of(range));
     }
 
     /**
@@ -167,18 +169,27 @@ public class RangeExpression {
      * <p>For example, {@code eq("1.0.0").and(less("2.0.0"))} will match versions that are both equal to "1.0.0" and
      * less than "2.0.0" (which effectively means just "1.0.0").
      *
+     * <p>If the provided expression has several {@code or} parts, this expression is combined with each of them:
+     * {@code a.and(b.or(c))} is {@code (a and b) or (a and c)}.
+     *
      * @param rangeExpression the expression to combine with this one using AND logic
      * @return this expression instance for method chaining
      */
     public RangeExpression and(RangeExpression rangeExpression) {
-        RangeList ranges = rangeExpression.get();
-        List<List<Range>> lists = ranges.get();
-        for (List<Range> list : lists) {
-            andOperationRanges.addAll(list);
-            if (lists.size() > 1) {
-                flushAndClearAndOperationRangesToRangesList();
+        List<List<Range>> otherRangesList = new ArrayList<>(rangeExpression.rangesList);
+        List<List<Range>> lastRangesList = rangesList.subList(lastOrIndex, rangesList.size());
+
+        List<List<Range>> combinedRangesList = new ArrayList<>();
+        for (List<Range> ranges : lastRangesList) {
+            for (List<Range> otherRanges : otherRangesList) {
+                List<Range> combinedRanges = new ArrayList<>(ranges);
+                combinedRanges.addAll(otherRanges);
+                combinedRangesList.add(combinedRanges);
             }
         }
+
+        lastRangesList.clear();
+        rangesList.addAll(combinedRangesList);
         return this;
     }
 
@@ -194,8 +205,9 @@ public class RangeExpression {
      * @return this expression instance for method chaining
      */
     public RangeExpression or(RangeExpression rangeExpression) {
-        flushAndClearAndOperationRangesToRangesList();
-        return and(rangeExpression);
+        lastOrIndex = rangesList.size();
+        rangesList.addAll(rangeExpression.rangesList);
+        return this;
     }
 
     /**
@@ -207,14 +219,8 @@ public class RangeExpression {
      * @return a {@link RangeList} representing this expression
      */
     RangeList get() {
-        if (!andOperationRanges.isEmpty()) {
-            flushAndClearAndOperationRangesToRangesList();
-        }
+        RangeList rangeList = new RangeList(false);
+        rangesList.forEach(ranges -> rangeList.add(new ArrayList<>(ranges)));
         return rangeList;
-    }
-
-    private void flushAndClearAndOperationRangesToRangesList() {
-        rangeList.add(new ArrayList<>(andOperationRanges));
-        andOperationRanges.clear();
     }
 }
