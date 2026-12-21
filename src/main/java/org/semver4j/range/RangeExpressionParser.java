@@ -1,6 +1,7 @@
 package org.semver4j.range;
 
 import static java.util.regex.Pattern.compile;
+import static org.semver4j.internal.Tokenizers.BUILD;
 import static org.semver4j.internal.Tokenizers.COMPARATOR;
 
 import java.util.ArrayList;
@@ -18,6 +19,7 @@ import org.semver4j.processor.Processor;
 class RangeExpressionParser {
     private static final Pattern SPLITTER_PATTERN = compile("(\\s*)(~>?|\\^|[<>]?=?)\\s*");
     private static final Pattern COMPARATOR_PATTERN = compile(COMPARATOR);
+    private static final Pattern BUILD_PATTERN = compile(BUILD);
 
     private final Processor processor;
 
@@ -44,7 +46,8 @@ class RangeExpressionParser {
      */
     RangeList parse(String range, boolean includePreRelease) {
         RangeList rangeList = new RangeList(includePreRelease);
-        range = range.trim();
+        // Build metadata does not change how versions compare, and processors only accept it after a full version.
+        range = BUILD_PATTERN.matcher(range).replaceAll("").trim();
         String[] rangeSections = range.split("\\|\\|", -1);
         for (String rangeSection : rangeSections) {
             rangeSection = stripWhitespacesBetweenRangeOperator(rangeSection);

@@ -80,8 +80,7 @@ public class Tokenizers {
      *
      * <p>Invalid examples: {@code build} (missing plus), {@code +build..2} (empty identifier)
      */
-    private static final String BUILD =
-            format(Locale.ROOT, "(?:\\+(%s(?:\\.%s)*))", BUILD_IDENTIFIER, BUILD_IDENTIFIER);
+    public static final String BUILD = format(Locale.ROOT, "(?:\\+(%s(?:\\.%s)*))", BUILD_IDENTIFIER, BUILD_IDENTIFIER);
 
     /**
      * Regular expression for a complete, non-anchored SemVer string.
