@@ -30,6 +30,11 @@ import org.jspecify.annotations.Nullable;
  *   <li>{@code ]1.0,)} to {@code >1.0.0} - exclusive lower bound, unbounded above
  *   <li>{@code (,2.0]} to {@code ≤2.0.0} - unbounded below, inclusive upper bound
  *   <li>{@code (,2.0[} to {@code <2.0.0} - unbounded below, exclusive upper bound
+ *   <li>{@code [1.0,2.0)} to {@code ≥1.0.0 <2.0.0} - inclusive lower bound, exclusive upper bound
+ *   <li>{@code (1.0,2.0]} to {@code >1.0.0 ≤2.0.0} - exclusive lower bound, inclusive upper bound
+ *   <li>{@code (1.0,2.0)} to {@code >1.0.0 <2.0.0} - exclusive on both ends
+ *   <li>{@code (1.0,)} to {@code >1.0.0} - exclusive lower bound, unbounded above
+ *   <li>{@code (,2.0)} to {@code <2.0.0} - unbounded below, exclusive upper bound
  *   <li>{@code latest} to {@code ≥0.0.0} - matches any version
  *   <li>{@code latest.integration} to {@code ≥0.0.0} - matches any version
  * </ul>
@@ -161,21 +166,30 @@ public class IvyProcessor implements Processor {
                         toMinor,
                         toPatch);
             }
-        } else if (closeSign.equals(")")) {
-            if (openSign.equals("[")) {
-                return format(Locale.ROOT, "%s%d.%d.%d", GTE.asString(), fromMajor, fromMinor, fromPatch);
-            } else if (openSign.equals("]")) {
-                return format(Locale.ROOT, "%s%d.%d.%d", GT.asString(), fromMajor, fromMinor, fromPatch);
-            }
-        } else if (openSign.equals("(")) {
-            if (closeSign.equals("]")) {
-                return format(Locale.ROOT, "%s%d.%d.%d", LTE.asString(), toMajor, toMinor, toPatch);
-            } else if (closeSign.equals("[")) {
-                return format(Locale.ROOT, "%s%d.%d.%d", LT.asString(), toMajor, toMinor, toPatch);
-            }
         }
 
-        return range;
+        // in a range with a round bracket a version may only be missing next to a round bracket,
+        // which leaves that side unbounded; any other form is not processed
+        boolean lowerUnbounded = isX(fromMajor);
+        boolean upperUnbounded = isX(toMajor);
+        if ((lowerUnbounded && !openSign.equals("(")) || (upperUnbounded && !closeSign.equals(")"))) {
+            return range;
+        }
+
+        // a round bracket excludes the version next to it
+        String lowerBound = "";
+        if (!lowerUnbounded) {
+            String operator = openSign.equals("[") ? GTE.asString() : GT.asString();
+            lowerBound = format(Locale.ROOT, "%s%d.%d.%d", operator, fromMajor, fromMinor, fromPatch);
+        }
+        String upperBound = "";
+        if (!upperUnbounded) {
+            String operator = closeSign.equals("]") ? LTE.asString() : LT.asString();
+            upperBound = format(Locale.ROOT, "%s%d.%d.%d", operator, toMajor, toMinor, toPatch);
+        }
+
+        String bounds = (lowerBound + " " + upperBound).trim();
+        return bounds.isEmpty() ? range : bounds;
     }
 
     private boolean isInclusiveRange(final String character) {
