@@ -97,15 +97,13 @@ public class RangeList {
     }
 
     /**
-     * Checks if this range list can be satisfied by any version.
+     * Checks whether at least one set of ranges is unrestricted.
      *
-     * <p>A range list is satisfiable if all individual ranges in all sets can be satisfied by at least one version.
-     *
-     * @return {@code true} if at least one version could potentially satisfy this range list, {@code false} if no
-     *     version can satisfy it
+     * @return {@code true} if the list is empty or every range in at least one set is satisfied by any version
      */
     public boolean isSatisfiedByAny() {
-        return rangesList.stream().flatMap(List::stream).allMatch(Range::isSatisfiedByAny);
+        return rangesList.isEmpty()
+                || rangesList.stream().anyMatch(ranges -> ranges.stream().allMatch(Range::isSatisfiedByAny));
     }
 
     /**
